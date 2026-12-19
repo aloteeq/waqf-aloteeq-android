@@ -1,0 +1,12 @@
+{
+  "name": "وقف",
+  "description": "تطبيق وقف الإسلامي: المصحف الشريف (مصحف المدينة النبوية)، مواقيت الصلاة بتقويم أم القرى، واتجاه القبلة. مجاني بالكامل وبدون إعلانات.",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
