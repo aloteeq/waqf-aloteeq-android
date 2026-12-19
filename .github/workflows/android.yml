@@ -88,8 +88,8 @@ jobs:
           cp web.log build.log /tmp/logs/ 2>/dev/null || true
           git checkout --orphan build-logs
           git rm -rf --cached . > /dev/null
-          rm -rf ./* .github
+          rm -rf ./* .github .gitignore
           cp /tmp/logs/* . 2>/dev/null || echo "no logs" > none.log
-          git add *.log
+          git add -f *.log
           git commit -m "build log ${{ github.run_number }}"
           git push -f origin build-logs
