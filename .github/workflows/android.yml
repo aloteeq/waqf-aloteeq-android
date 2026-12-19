@@ -20,13 +20,17 @@ jobs:
           cache: npm
 
       - name: Install web dependencies
-        run: npm ci
+        run: npm ci 2>&1 | tee web.log
 
       - name: Build web app
-        run: npm run build
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee -a web.log
 
       - name: Sync Capacitor Android
-        run: npx cap sync android
+        run: |
+          set -o pipefail
+          npx cap sync android 2>&1 | tee -a web.log
 
       - uses: actions/setup-java@v4
         with:
@@ -52,12 +56,13 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -o pipefail
           chmod +x gradlew
           if [ -n "$KEYSTORE_PATH" ]; then
-            ./gradlew --no-daemon assembleRelease
+            ./gradlew --no-daemon assembleRelease 2>&1 | tee ../build.log
             cp app/build/outputs/apk/release/app-release.apk ../waqf-aloteeq.apk
           else
-            ./gradlew --no-daemon assembleDebug
+            ./gradlew --no-daemon assembleDebug 2>&1 | tee ../build.log
             cp app/build/outputs/apk/debug/app-debug.apk ../waqf-aloteeq.apk
           fi
 
@@ -73,3 +78,18 @@ jobs:
           name: وقف العتيق 1.0.${{ github.run_number }}
           make_latest: true
           files: waqf-aloteeq.apk
+
+      - name: Save logs on failure
+        if: failure()
+        run: |
+          git config user.name "aloteeq"
+          git config user.email "aloteeq@users.noreply.github.com"
+          mkdir -p /tmp/logs
+          cp web.log build.log /tmp/logs/ 2>/dev/null || true
+          git checkout --orphan build-logs
+          git rm -rf --cached . > /dev/null
+          rm -rf ./* .github
+          cp /tmp/logs/* . 2>/dev/null || echo "no logs" > none.log
+          git add *.log
+          git commit -m "build log ${{ github.run_number }}"
+          git push -f origin build-logs
