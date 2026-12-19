@@ -37,7 +37,11 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK info
+        run: |
+          set -o pipefail
+          { echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true; java -version; } 2>&1 | tee env.log
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Prepare signing key
         env:
@@ -85,7 +89,7 @@ jobs:
           git config user.name "aloteeq"
           git config user.email "aloteeq@users.noreply.github.com"
           mkdir -p /tmp/logs
-          cp web.log build.log /tmp/logs/ 2>/dev/null || true
+          cp web.log env.log build.log /tmp/logs/ 2>/dev/null || true
           git checkout --orphan build-logs
           git rm -rf --cached . > /dev/null
           rm -rf ./* .github .gitignore
