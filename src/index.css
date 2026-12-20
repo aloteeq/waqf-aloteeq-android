@@ -77,11 +77,22 @@
 }
 
 .quran-page-text-justify {
-  text-align: justify;
-  text-align-last: right;
-  text-justify: auto;
+  text-align: center;
+  text-align-last: center;
   text-wrap: pretty;
 }
+
+/* ألوان التشكيل (من داخل الخط): 0 = الحركات، 1 = علامات الوقف */
+@font-palette-values --waqf-light {
+  font-family: 'KFGQPC Hafs';
+  override-colors: 0 #1E5AA0, 1 #B3261E;
+}
+@font-palette-values --waqf-dark {
+  font-family: 'KFGQPC Hafs';
+  override-colors: 0 #8EC5FF, 1 #F28B82;
+}
+.quran-page-text, .quran-basmalah { font-palette: --waqf-light; }
+.dark .quran-page-text, .dark .quran-basmalah { font-palette: --waqf-dark; }
 
 .quran-page-text-right {
   text-align: right;
