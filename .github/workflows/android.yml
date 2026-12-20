@@ -48,7 +48,7 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           fi
 
@@ -62,7 +62,11 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
+          export KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')"
+          export KEY_PASSWORD="$(printf '%s' "$KEY_PASSWORD" | tr -d ' \r\n\t')"
+          export KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d ' \r\n\t')"
           if [ -n "$KEYSTORE_PATH" ]; then
+            { echo "pwlen=${#KEYSTORE_PASSWORD} keylen=${#KEY_PASSWORD} alias=$KEY_ALIAS"; sha256sum "$KEYSTORE_PATH"; keytool -list -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASSWORD" 2>&1 | tail -2; } > ../sign.log 2>&1 || true
             ./gradlew --no-daemon assembleRelease 2>&1 | tee ../build.log
             cp app/build/outputs/apk/release/app-release.apk ../waqf-aloteeq.apk
           else
