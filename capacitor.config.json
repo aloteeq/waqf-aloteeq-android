@@ -2,6 +2,15 @@
   "appId": "sa.aloteeq.waqf",
   "appName": "وقف العتيق",
   "webDir": "dist",
-  "android": { "allowMixedContent": false },
-  "plugins": { "CapacitorHttp": { "enabled": true } }
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  }
 }
