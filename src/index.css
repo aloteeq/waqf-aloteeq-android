@@ -85,11 +85,11 @@
 /* ألوان التشكيل (من داخل الخط): 0 = الحركات، 1 = علامات الوقف */
 @font-palette-values --waqf-light {
   font-family: 'KFGQPC Hafs';
-  override-colors: 0 #1E5AA0, 1 #B3261E;
+  override-colors: 0 #C62828, 1 #1F7A55;
 }
 @font-palette-values --waqf-dark {
   font-family: 'KFGQPC Hafs';
-  override-colors: 0 #8EC5FF, 1 #F28B82;
+  override-colors: 0 #FF8A80, 1 #7FD8A8;
 }
 .quran-page-text, .quran-basmalah { font-palette: --waqf-light; }
 .dark .quran-page-text, .dark .quran-basmalah { font-palette: --waqf-dark; }
