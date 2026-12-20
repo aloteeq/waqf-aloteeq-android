@@ -22,9 +22,7 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
 
         getWindow().getDecorView().setBackgroundColor(BG);
-        WindowInsetsControllerCompat ctl = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        ctl.setAppearanceLightStatusBars(true);
-        ctl.setAppearanceLightNavigationBars(true);
+        applyBars();
 
         View root = findViewById(android.R.id.content);
         root.setBackgroundColor(BG);
@@ -35,5 +33,22 @@ public class MainActivity extends BridgeActivity {
             return WindowInsetsCompat.CONSUMED;
         });
         ViewCompat.requestApplyInsets(root);
+    }
+
+    private void applyBars() {
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            getWindow().setNavigationBarContrastEnforced(false);
+            getWindow().setStatusBarContrastEnforced(false);
+        }
+        WindowInsetsControllerCompat ctl = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        ctl.setAppearanceLightStatusBars(true);
+        ctl.setAppearanceLightNavigationBars(true);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        getWindow().getDecorView().postDelayed(this::applyBars, 300);
+        getWindow().getDecorView().postDelayed(this::applyBars, 1500);
     }
 }

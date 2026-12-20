@@ -10,7 +10,8 @@
       "enabled": true
     },
     "SystemBars": {
-      "insetsHandling": "disable"
+      "insetsHandling": "disable",
+      "style": "LIGHT"
     }
   }
 }

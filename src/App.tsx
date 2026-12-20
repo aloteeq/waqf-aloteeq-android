@@ -662,7 +662,7 @@ export default function App() {
         )}
 
       {/* One-Tap Session Audio Unlock Reminder when Auto-Adhan is Enabled */}
-      {autoAdhanEnabled && !audioUnlocked && !showSplash && (
+      {autoAdhanEnabled && !audioUnlocked && !showSplash && !isNativeApp() && (
         <div className="border-b border-[#B08D57]/30 bg-[#F4EDE0] dark:bg-[#15261F] px-3 sm:px-6 py-2">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#143A2E] dark:text-[#EFEAE0]">
