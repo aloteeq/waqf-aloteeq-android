@@ -170,7 +170,7 @@ export default function App() {
 
   const [prayerSettings, setPrayerSettings] = useState<PrayerSettings>(loadSavedSettings);
   const [autoAdhanEnabled, setAutoAdhanEnabled] = useState<boolean>(loadAutoAdhanEnabled);
-  const [audioUnlocked, setAudioUnlocked] = useState<boolean>(false);
+  const [audioUnlocked, setAudioUnlocked] = useState<boolean>(isNativeApp());
   const [adhanStandbyOpen, setAdhanStandbyOpen] = useState<boolean>(false);
 
   const [now, setNow] = useState<Date>(() => new Date());

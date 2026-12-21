@@ -1,3 +1,4 @@
+import { isNativeApp } from '../native/adhanNative';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BellOff,
@@ -384,7 +385,7 @@ export const PrayerView: React.FC<PrayerViewProps> = ({
             </div>
 
             <p className="text-xs text-center text-[#5E6D65] dark:text-[#9AA8A0]">
-              يعمل الأذان التلقائي والتطبيق مفتوح أو في وضع الأذان
+              {isNativeApp() ? 'يبقى الأذان مفعّلاً دائماً، ويؤذن حتى والتطبيق مغلق أو الجوال على الصامت.. إلى أن تضغط «إلغاء»' : 'يعمل الأذان التلقائي والتطبيق مفتوح أو في وضع الأذان'}
             </p>
           </section>
 
