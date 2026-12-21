@@ -1,3 +1,4 @@
+import { fixUthmaniDisplay } from '../services/uthmaniFix';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
@@ -159,6 +160,7 @@ function splitApiBasmalah(ayah: QuranAyah): { basmalah: string | null; verseText
  * deleting or altering a single character.
  */
 function renderWithColoredWaqfMarks(text: string): React.ReactNode {
+  text = fixUthmaniDisplay(text);
   const parts = text.split(/([ \u00A0]?[\u06D6-\u06DC\u06E9])/g);
   if (parts.length === 1) return text;
 

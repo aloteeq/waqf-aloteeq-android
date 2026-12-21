@@ -1,3 +1,4 @@
+import { fixUthmaniDisplay } from './uthmaniFix';
 import type { QuranAyah, QuranPageData, SearchResultMatch, SurahInfo } from '../types';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
@@ -266,7 +267,7 @@ export function downloadAndCacheFullQuran(
 
         const fullAyah: QuranAyah = {
           number: rawAyah.number,
-          text: rawAyah.text,
+          text: fixUthmaniDisplay(rawAyah.text),
           surah: surahInfo,
           numberInSurah: rawAyah.numberInSurah,
           juz: rawAyah.juz,
