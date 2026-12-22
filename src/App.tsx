@@ -16,6 +16,7 @@ import {
   DEFAULT_PRAYER_SETTINGS,
   getPrayerAdhanInfo,
   PRAYER_LABELS,
+  prayerLabel,
   reverseGeocodeCityArabic,
   triggerBrowserNotification,
 } from './services/prayerService';
@@ -44,7 +45,9 @@ import {
 import { MyMemorizePositionCard } from './components/hifz/MyMemorizePositionCard';
 import { OfflineBanner } from './components/OfflineBanner';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { isNativeApp, syncNativeAdhan } from './native/adhanNative';
+import { isNativeApp, syncNativeAdhan, AdhanNative, getExtra, setExtra, WITR_KEY, ADHKAR_KEY } from './native/adhanNative';
+import AdhkarView from './components/AdhkarView';
+import ExtrasCard from './components/ExtrasCard';
 import { NativeAdhanSetup } from './native/NativeAdhanSetup';
 
 const DEDICATION_SEEN_KEY = 'waqf_dedication_seen_v1';
@@ -171,6 +174,9 @@ export default function App() {
   const [prayerSettings, setPrayerSettings] = useState<PrayerSettings>(loadSavedSettings);
   const [autoAdhanEnabled, setAutoAdhanEnabled] = useState<boolean>(loadAutoAdhanEnabled);
   const [audioUnlocked, setAudioUnlocked] = useState<boolean>(isNativeApp());
+  const [adhkarKind, setAdhkarKind] = useState<'morning' | 'evening' | null>(null);
+  const [adhkarOn, setAdhkarOn] = useState<boolean>(() => getExtra(ADHKAR_KEY, true));
+  const [witrOn, setWitrOn] = useState<boolean>(() => getExtra(WITR_KEY, false));
   const [adhanStandbyOpen, setAdhanStandbyOpen] = useState<boolean>(false);
 
   const [now, setNow] = useState<Date>(() => new Date());
@@ -335,7 +341,7 @@ export default function App() {
         const exactId = `${dateStamp}-${key}-exact`;
         if (diffMs >= 0 && diffMs < 90000 && !firedAlertsRef.current.has(exactId)) {
           firedAlertsRef.current.add(exactId);
-          const nameAr = PRAYER_LABELS[key];
+          const nameAr = prayerLabel(key, freshComputed.times[key]);
           const adhanInfo = getPrayerAdhanInfo(key, prayerSettings.muezzin);
           setActiveAlert({
             prayerKey: key,
@@ -358,7 +364,24 @@ export default function App() {
   // Android app: (re)schedule native adhan alarms for the next 30 days
   useEffect(() => {
     void syncNativeAdhan(city, prayerSettings, autoAdhanEnabled);
-  }, [city, prayerSettings, autoAdhanEnabled]);
+  }, [city, prayerSettings, autoAdhanEnabled, adhkarOn, witrOn]);
+
+  // open adhkar screen when the app is opened from a reminder notification
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const check = () => {
+      AdhanNative.getLaunchAction().then(({ action }) => {
+        if (action === 'adhkar_morning') { setShowSplash(false); setAdhkarKind('morning'); }
+        else if (action === 'adhkar_evening') { setShowSplash(false); setAdhkarKind('evening'); }
+        else if (action === 'witr') { setShowSplash(false); setActiveTab('prayer'); }
+      }).catch(() => {});
+    };
+    check();
+    const onVis = () => { if (document.visibilityState === 'visible') setTimeout(check, 300); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', onVis);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); };
+  }, []);
 
   // Live 1-second clock + immediate re-check on visibilitychange & focus
   useEffect(() => {
@@ -721,6 +744,16 @@ export default function App() {
             onOpenStandbyMode={handleOpenStandbyMode}
           />
         )}
+        {activeTab === 'prayer' && (
+          <ExtrasCard
+            adhkarOn={adhkarOn}
+            witrOn={witrOn}
+            onToggleAdhkar={(v) => { setExtra(ADHKAR_KEY, v); setAdhkarOn(v); }}
+            onToggleWitr={(v) => { setExtra(WITR_KEY, v); setWitrOn(v); }}
+            onOpenAdhkar={(k) => setAdhkarKind(k)}
+          />
+        )}
+        {adhkarKind && <AdhkarView kind={adhkarKind} onClose={() => setAdhkarKind(null)} />}
 
         {activeTab === 'qibla' && (
           <QiblaView

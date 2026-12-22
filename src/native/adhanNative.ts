@@ -2,14 +2,15 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { CityLocation, PrayerSettings } from '../types';
 import {
   ALERTABLE_PRAYERS,
-  PRAYER_LABELS,
+  prayerLabel,
   calculatePrayerTimes,
   getPrayerAdhanInfo,
 } from '../services/prayerService';
 
 export interface NativeAlarm {
   at: number;
-  kind: 'adhan' | 'alert' | 'pre';
+  kind: 'adhan' | 'alert' | 'pre' | 'note';
+  open?: string;
   prayer: string;
   title: string;
   body: string;
@@ -30,6 +31,8 @@ interface AdhanNativePlugin {
   openExactAlarmSettings(): Promise<void>;
   openBatterySettings(): Promise<void>;
   openManufacturerSettings(): Promise<void>;
+  keepAwake(options: { on: boolean }): Promise<void>;
+  getLaunchAction(): Promise<{ action: string }>;
 }
 
 export const AdhanNative = registerPlugin<AdhanNativePlugin>('AdhanNative');
@@ -51,6 +54,17 @@ export function apiUrl(path: string): string {
 
 const DAYS_AHEAD = 30;
 
+export const WITR_KEY = 'waqf_witr_reminder_v1';
+export const ADHKAR_KEY = 'waqf_adhkar_reminder_v1';
+export function getExtra(key: string, def: boolean): boolean {
+  try { const v = localStorage.getItem(key); return v === null ? def : v === '1'; } catch { return def; }
+}
+export function setExtra(key: string, on: boolean): void {
+  try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* ignore */ }
+}
+const WITR_HADITH = '«ينزل ربنا تبارك وتعالى كل ليلة إلى السماء الدنيا حين يبقى ثلث الليل الآخر» متفق عليه';
+
+
 function fileOf(audioPath: string): string {
   return audioPath.replace(/^\//, '');
 }
@@ -67,7 +81,7 @@ export function buildNativeAlarms(city: CityLocation, settings: PrayerSettings):
       const mode = settings.modes[key];
       if (mode === 'silent') continue;
       const at = computed.times[key].getTime();
-      const nameAr = PRAYER_LABELS[key];
+      const nameAr = prayerLabel(key, computed.times[key]);
       const info = getPrayerAdhanInfo(key, settings.muezzin);
       if (settings.preReminderEnabled) {
         const preAt = at - settings.preReminderMinutes * 60000;
@@ -94,6 +108,24 @@ export function buildNativeAlarms(city: CityLocation, settings: PrayerSettings):
           sound: `public/${fileOf(info.audioPath)}`,
         });
       }
+    }
+  }
+  const witr = getExtra(WITR_KEY, false);
+  const adhkar = getExtra(ADHKAR_KEY, true);
+  for (let d = 0; d < DAYS_AHEAD; d++) {
+    const day = new Date(); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + d);
+    const t = calculatePrayerTimes(city.lat, city.lng, day).times;
+    if (adhkar) {
+      const m = t.fajr.getTime() + 30 * 60000, e = t.asr.getTime() + 30 * 60000;
+      if (m > nowMs) alarms.push({ at: m, kind: 'note', open: 'adhkar_morning', prayer: 'adhkar', title: 'أذكار الصباح ☀️', body: 'المس هنا لقراءة أذكار الصباح', sound: '' });
+      if (e > nowMs) alarms.push({ at: e, kind: 'note', open: 'adhkar_evening', prayer: 'adhkar', title: 'أذكار المساء 🌙', body: 'المس هنا لقراءة أذكار المساء', sound: '' });
+    }
+    if (witr) {
+      const next = new Date(day); next.setDate(next.getDate() + 1);
+      const fajrNext = calculatePrayerTimes(city.lat, city.lng, next).times.fajr.getTime();
+      const maghrib = t.maghrib.getTime();
+      const w = fajrNext - (fajrNext - maghrib) / 3;
+      if (w > nowMs) alarms.push({ at: Math.round(w), kind: 'note', open: 'witr', prayer: 'witr', title: 'صلاة الوتر — دخل الثلث الأخير من الليل', body: WITR_HADITH, sound: '' });
     }
   }
   alarms.sort((a, b) => a.at - b.at);

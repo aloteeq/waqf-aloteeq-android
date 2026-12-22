@@ -33,6 +33,7 @@ import {
   getPrayerAdhanInfo,
   MUEZZIN_OPTIONS,
   PRAYER_LABELS,
+  prayerLabel,
 } from '../services/prayerService';
 import { formatCountdown, formatPrayerTimeArabic } from '../utils/arabic';
 import { LineDotDivider } from './Ornaments';
@@ -431,7 +432,7 @@ export const PrayerView: React.FC<PrayerViewProps> = ({
                                 : 'text-[#1B2621] dark:text-[#EFEAE0]'
                             }`}
                           >
-                            {PRAYER_LABELS[key]}
+                            {prayerLabel(key)}
                           </span>
                           {isNext && (
                             <span className="text-xs font-bold text-[#8A6D3B] dark:text-[#C9A96E]">
@@ -534,7 +535,7 @@ export const PrayerView: React.FC<PrayerViewProps> = ({
                   const info = getPrayerAdhanInfo(targetKey, settings.muezzin);
                   onTestAdhan({
                     prayerKey: targetKey,
-                    prayerNameAr: PRAYER_LABELS[targetKey],
+                    prayerNameAr: prayerLabel(targetKey),
                     mode: 'adhan',
                     audioPath: info.audioPath,
                     muezzinNameAr: info.muezzinNameAr,

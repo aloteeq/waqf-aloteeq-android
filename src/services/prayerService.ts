@@ -66,6 +66,12 @@ export const PRAYER_LABELS: Record<PrayerKey, string> = {
   isha: 'العشاء',
 };
 
+/** «الجمعة» instead of «الظهر» on Fridays. */
+export function prayerLabel(key: PrayerKey, date: Date = new Date()): string {
+  if (key === 'dhuhr' && date.getDay() === 5) return 'الجمعة';
+  return PRAYER_LABELS[key];
+}
+
 export const ALERTABLE_PRAYERS: AlertablePrayerKey[] = [
   'fajr',
   'dhuhr',
@@ -232,7 +238,7 @@ export function calculatePrayerTimes(
       isRamadan: ramadan,
       nextPrayer: {
         key: nextKey,
-        nameAr: PRAYER_LABELS[nextKey],
+        nameAr: prayerLabel(nextKey, times[nextKey]),
         time: times[nextKey],
         isTomorrow: false,
       },

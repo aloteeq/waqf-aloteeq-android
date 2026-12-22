@@ -50,6 +50,7 @@ public class AdhanNativePlugin extends Plugin {
                 c.put("title", o.optString("title", ""));
                 c.put("body", o.optString("body", ""));
                 c.put("sound", o.optString("sound", ""));
+                c.put("open", o.optString("open", ""));
                 clean.put(c);
             }
         } catch (Exception e) {
@@ -62,6 +63,24 @@ public class AdhanNativePlugin extends Plugin {
         ret.put("scheduled", pending);
         ret.put("exactAllowed", AdhanStore.canExact(getContext()));
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void keepAwake(PluginCall call) {
+        boolean on = call.getBoolean("on", true);
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void getLaunchAction(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("action", MainActivity.launchAction == null ? "" : MainActivity.launchAction);
+        MainActivity.launchAction = "";
+        call.resolve(r);
     }
 
     @PluginMethod

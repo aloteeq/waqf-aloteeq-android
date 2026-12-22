@@ -31,7 +31,7 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                         svc.putExtra("body", body);
                         ContextCompat.startForegroundService(ctx, svc);
                     } else {
-                        notify(ctx, kind, title, body, (int) (a.getLong("at") / 1000 % 100000));
+                        notify(ctx, kind, title, body, (int) (a.getLong("at") / 1000 % 100000), a.optString("open", ""));
                     }
                 }
             }
@@ -41,16 +41,19 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
         }
     }
 
-    static void notify(Context ctx, String kind, String title, String body, int id) {
+    static void notify(Context ctx, String kind, String title, String body, int id, String action) {
         Channels.ensure(ctx);
         Intent open = new Intent(ctx, MainActivity.class);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 9100, open,
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (action != null && !action.isEmpty()) open.putExtra(MainActivity.EXTRA_OPEN, action);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 9100 + (id % 500), open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String ch = "pre".equals(kind) ? Channels.PRE : Channels.ALERT;
+        String ch = ("pre".equals(kind) || "note".equals(kind)) ? Channels.PRE : Channels.ALERT;
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, ch)
                 .setSmallIcon(R.drawable.ic_stat_adhan)
                 .setContentTitle(title)
                 .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)

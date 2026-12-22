@@ -13,11 +13,28 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    static final String EXTRA_OPEN = "waqf_open";
+    static volatile String launchAction = "";
+
+    private void readAction(android.content.Intent i) {
+        if (i == null) return;
+        String a = i.getStringExtra(EXTRA_OPEN);
+        if (a != null && !a.isEmpty()) { launchAction = a; i.removeExtra(EXTRA_OPEN); }
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        readAction(intent);
+    }
+
     private static final int BG = Color.parseColor("#F7F6F2");
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AdhanNativePlugin.class);
+        readAction(getIntent());
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
