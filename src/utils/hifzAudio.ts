@@ -1,5 +1,9 @@
 import type { QuranAyah } from '../types';
-import { fetchPageAudioMap } from '../services/quranApi';
+import {
+  buildReciterAyahUrls,
+  loadListenReciter,
+  playFirstWorkingUrl,
+} from '../services/reciters';
 
 let sharedAudioCtx: AudioContext | null = null;
 
@@ -72,10 +76,10 @@ export interface SequentialAudioController {
 }
 
 /**
- * Plays Sheikh Mishary Al-Afasy recitation sequentially for the provided ayahs
- * using the app's cached IndexedDB / alquran.cloud audio map.
+ * Plays the provided ayahs one after another in the voice of the reciter
+ * the user has chosen for listening.
  */
-export function playAyahsAlAfasy(
+export function playAyahsRecitation(
   ayahs: QuranAyah[],
   callbacks: {
     onActiveAyah?: (ayahNumber: number | null) => void;
@@ -103,39 +107,33 @@ export function playAyahsAlAfasy(
     }
 
     try {
-      const pages = Array.from(new Set(ayahs.map((a) => a.page)));
-      const maps = await Promise.all(pages.map((p) => fetchPageAudioMap(p)));
-      if (stopped) return;
-
-      const combined: Record<number, string> = {};
-      for (const m of maps) {
-        Object.assign(combined, m);
-      }
+      const reciterId = loadListenReciter();
+      const audio = new Audio();
+      currentAudio = audio;
 
       for (const ayah of ayahs) {
         if (stopped) return;
-        const url = combined[ayah.number];
-        if (!url) continue;
-
         callbacks.onActiveAyah?.(ayah.number);
 
+        audio.onended = null;
+        audio.onerror = null;
+        try {
+          await playFirstWorkingUrl(audio, buildReciterAyahUrls(reciterId, ayah.number));
+        } catch (err) {
+          if (stopped) return;
+          throw new Error(
+            err instanceof DOMException && err.name === 'NotAllowedError'
+              ? 'تعذّر تشغيل الصوت تلقائيًا، يرجى الضغط مرة أخرى.'
+              : 'تعذّر تشغيل تلاوة هذا القارئ، تأكد من الاتصال بالإنترنت أو اختر قارئًا آخر.'
+          );
+        }
+        if (stopped) return;
+
         await new Promise<void>((resolve, reject) => {
-          if (stopped) {
-            resolve();
-            return;
-          }
-          const audio = new Audio(url);
-          currentAudio = audio;
           audio.onended = () => resolve();
           audio.onerror = () =>
-            reject(new Error('تعذّر تشغيل تلاوة العفاسي، يرجى التحقق من الاتصال بالإنترنت.'));
-          audio.play().catch((err) => {
-            reject(
-              err instanceof Error
-                ? new Error('تعذّر تشغيل الصوت تلقائيًا، يرجى الضغط مرة أخرى.')
-                : new Error('تعذّر تشغيل التلاوة.')
-            );
-          });
+            reject(new Error('انقطعت التلاوة، يرجى التحقق من الاتصال بالإنترنت.'));
+          if (audio.ended) resolve();
         });
       }
 

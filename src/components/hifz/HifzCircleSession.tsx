@@ -24,11 +24,13 @@ import {
 } from '../../services/hifzService';
 import { formatUthmaniForHafs, toArabicDigits } from '../../utils/arabic';
 import {
-  playAyahsAlAfasy,
+  playAyahsRecitation,
   playGentleBellChime,
   type SequentialAudioController,
 } from '../../utils/hifzAudio';
+import { getReciter, useListenReciter, type ReciterId } from '../../services/reciters';
 import { AyahEndMedallion } from '../Ornaments';
+import { ReciterSelect } from '../ReciterSelect';
 import { HifzVoiceReciter, type VoiceAttemptSummary } from './HifzVoiceReciter';
 
 interface HifzCircleSessionProps {
@@ -115,6 +117,7 @@ export const HifzCircleSession: React.FC<HifzCircleSessionProps> = ({
   const [completedAll, setCompletedAll] = useState<boolean>(false);
 
   // Al-Afasy playback during «احفظ» step
+  const [reciterId, setReciterId] = useListenReciter();
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
   const [activeAudioAyah, setActiveAudioAyah] = useState<number | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -202,6 +205,14 @@ export const HifzCircleSession: React.FC<HifzCircleSessionProps> = ({
     }
   };
 
+  const handleChangeReciter = (id: ReciterId) => {
+    audioCtrlRef.current?.stop();
+    setIsPlayingAudio(false);
+    setActiveAudioAyah(null);
+    setAudioError(null);
+    setReciterId(id);
+  };
+
   const handleToggleListen = () => {
     if (!currentStep) return;
     if (isPlayingAudio) {
@@ -212,7 +223,7 @@ export const HifzCircleSession: React.FC<HifzCircleSessionProps> = ({
     }
     setAudioError(null);
     setIsPlayingAudio(true);
-    audioCtrlRef.current = playAyahsAlAfasy(currentStep.ayahs, {
+    audioCtrlRef.current = playAyahsRecitation(currentStep.ayahs, {
       onActiveAyah: (ayahNum) => setActiveAudioAyah(ayahNum),
       onEnded: () => {
         setIsPlayingAudio(false);
@@ -344,6 +355,12 @@ export const HifzCircleSession: React.FC<HifzCircleSessionProps> = ({
               </p>
             )}
 
+            <ReciterSelect
+              id="circle-reciter-select"
+              value={reciterId}
+              onChange={handleChangeReciter}
+            />
+
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <button
                 type="button"
@@ -353,12 +370,12 @@ export const HifzCircleSession: React.FC<HifzCircleSessionProps> = ({
                 {isPlayingAudio ? (
                   <>
                     <Pause className="h-5 w-5" />
-                    <span>إيقاف تلاوة العفاسي</span>
+                    <span>إيقاف التلاوة</span>
                   </>
                 ) : (
                   <>
                     <Volume2 className="h-5 w-5" />
-                    <span>استمع (العفاسي)</span>
+                    <span>استمع ({getReciter(reciterId).shortNameAr})</span>
                   </>
                 )}
               </button>

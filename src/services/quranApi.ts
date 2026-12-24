@@ -11,7 +11,6 @@ const FULL_QURAN_SAVED_KEY = 'waqf_full_quran_saved_v1';
 const TOTAL_MUSHAF_PAGES = 604;
 
 const memoryPageCache = new Map<number, QuranPageData>();
-const memoryAudioCache = new Map<number, Record<number, string>>();
 
 let activeFullDownloadPromise: Promise<void> | null = null;
 const progressListeners = new Set<(percent: number) => void>();
@@ -363,43 +362,6 @@ export async function fetchMushafPage(pageNumber: number): Promise<QuranPageData
   memoryPageCache.set(page, data);
   void idbSet(STORE_PAGES, page, data);
   return data;
-}
-
-export async function fetchPageAudioMap(pageNumber: number): Promise<Record<number, string>> {
-  const page = Math.min(604, Math.max(1, Math.floor(pageNumber)));
-
-  const mem = memoryAudioCache.get(page);
-  if (mem) return mem;
-
-  const cached = await idbGet<Record<number, string>>(STORE_AUDIO, page);
-  if (cached && Object.keys(cached).length > 0) {
-    memoryAudioCache.set(page, cached);
-    return cached;
-  }
-
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    throw new Error('الاستماع للتلاوة يحتاج اتصالًا بالإنترنت');
-  }
-
-  const response = await fetch(`${API_BASE}/page/${page}/ar.alafasy`);
-  if (!response.ok) {
-    throw new Error('الاستماع للتلاوة يحتاج اتصالًا بالإنترنت');
-  }
-  const json = await response.json();
-  if (json.code !== 200 || !json.data || !Array.isArray(json.data.ayahs)) {
-    throw new Error('لم يتم العثور على روابط التلاوة لهذه الصفحة.');
-  }
-
-  const audioMap: Record<number, string> = {};
-  for (const ayah of json.data.ayahs) {
-    if (ayah.number && typeof ayah.audio === 'string' && ayah.audio.length > 0) {
-      audioMap[ayah.number] = ayah.audio;
-    }
-  }
-
-  memoryAudioCache.set(page, audioMap);
-  void idbSet(STORE_AUDIO, page, audioMap);
-  return audioMap;
 }
 
 export async function fetchSurahList(): Promise<SurahInfo[]> {

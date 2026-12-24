@@ -1190,7 +1190,7 @@ export function buildMemorizationSessionSteps(
         ayahs: segAyahs,
         breadcrumb: `${pageLabel} · ${segLabel} · احفظ`,
         title: `احفظ ${segLabel} من ${pageLabel}`,
-        instruction: 'اقرأ المقطع بتركيز واستمع لتلاوة العفاسي عند الحاجة، ثم اضغط «حفظته، سمّع الآن».',
+        instruction: 'اقرأ المقطع بتركيز واستمع للتلاوة عند الحاجة، ثم اضغط «حفظته، سمّع الآن».',
       });
 
       steps.push({

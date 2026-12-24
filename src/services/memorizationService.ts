@@ -1,69 +1,24 @@
 import type { QuranAyah } from '../types';
 import { fetchMushafPage, fetchSurahList } from './quranApi';
+import { RECITERS, buildReciterAyahUrls, isReciterId, type ReciterId } from './reciters';
 import { SURAH_START_PAGES, toArabicDigits } from '../utils/arabic';
 
 const META_API_URL = 'https://api.alquran.cloud/v1/meta';
 const META_CACHE_KEY = 'waqf_quran_meta_surahs_v1';
 const MEMORIZE_STORAGE_PREFIX = 'waqf_memorize_progress_v1_';
-const DEFAULT_RECITER_ID = 'ar.husary';
+const DEFAULT_RECITER_ID: ReciterId = 'ar.husary';
 export const TOTAL_MADINAH_PAGES = 604;
 
-export type MemorizeReciterId =
-  | 'ar.husary'
-  | 'ar.minshawi'
-  | 'ar.alafasy'
-  | 'ar.abdulbasitmurattal'
-  | 'ar.mahermuaiqly';
-
-export interface MemorizeReciter {
-  id: MemorizeReciterId;
-  nameAr: string;
-  shortNameAr: string;
-}
-
-export const MEMORIZE_RECITERS: readonly MemorizeReciter[] = [
-  {
-    id: 'ar.husary',
-    nameAr: 'محمود خليل الحصري (مرتل)',
-    shortNameAr: 'الحصري (مرتل)',
-  },
-  {
-    id: 'ar.minshawi',
-    nameAr: 'محمد صديق المنشاوي',
-    shortNameAr: 'المنشاوي',
-  },
-  {
-    id: 'ar.alafasy',
-    nameAr: 'مشاري العفاسي',
-    shortNameAr: 'العفاسي',
-  },
-  {
-    id: 'ar.abdulbasitmurattal',
-    nameAr: 'عبد الباسط عبد الصمد (مرتل)',
-    shortNameAr: 'عبد الباسط (مرتل)',
-  },
-  {
-    id: 'ar.mahermuaiqly',
-    nameAr: 'ماهر المعيقلي',
-    shortNameAr: 'المعيقلي',
-  },
-];
+export type MemorizeReciterId = ReciterId;
+export const MEMORIZE_RECITERS = RECITERS;
 
 export const MEMORIZE_PROGRESS_UPDATED_EVENT = 'waqf-memorize-progress-updated';
-
-export function buildAyahAudioUrl(reciterId: MemorizeReciterId, globalAyahNumber: number): string {
-  const bitrate = reciterId === 'ar.abdulbasitmurattal' ? 192 : 128;
-  return `https://cdn.islamic.network/quran/audio/${bitrate}/${reciterId}/${globalAyahNumber}.mp3`;
-}
 
 export function buildAyahAudioFallbackUrls(
   reciterId: MemorizeReciterId,
   globalAyahNumber: number
 ): string[] {
-  const bitrates = reciterId === 'ar.abdulbasitmurattal' ? [192, 64, 128] : [128, 64, 192];
-  return bitrates.map(
-    (br) => `https://cdn.islamic.network/quran/audio/${br}/${reciterId}/${globalAyahNumber}.mp3`
-  );
+  return buildReciterAyahUrls(reciterId, globalAyahNumber);
 }
 
 export interface SurahMetaInfo {
@@ -501,7 +456,7 @@ export function createEmptyMemorizeProgress(userName: string): MemorizeProgressS
 }
 
 function isValidReciterId(value: unknown): value is MemorizeReciterId {
-  return MEMORIZE_RECITERS.some((r) => r.id === value);
+  return isReciterId(value);
 }
 
 function isValidStage(value: unknown): value is MemorizeStage {

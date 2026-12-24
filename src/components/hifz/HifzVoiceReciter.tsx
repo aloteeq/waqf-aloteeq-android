@@ -22,7 +22,7 @@ import {
   stripApiBasmalahForRecitation,
 } from '../../services/hifzService';
 import { formatUthmaniForHafs, toArabicDigits } from '../../utils/arabic';
-import { playAyahsAlAfasy, type SequentialAudioController } from '../../utils/hifzAudio';
+import { playAyahsRecitation, type SequentialAudioController } from '../../utils/hifzAudio';
 import { AyahEndMedallion } from '../Ornaments';
 
 const MIC_EXPLAINED_KEY = 'waqf_hifz_mic_explained_v1';
@@ -593,7 +593,7 @@ export const HifzVoiceReciter: React.FC<HifzVoiceReciterProps> = ({
 
     setHelpAudioError(null);
     setPlayingHelpAudio(true);
-    helpAudioCtrlRef.current = playAyahsAlAfasy(
+    helpAudioCtrlRef.current = playAyahsRecitation(
       targetAyahs.length > 0 ? targetAyahs : ayahs,
       {
         onActiveAyah: (num) => setActiveHelpAyahNum(num),

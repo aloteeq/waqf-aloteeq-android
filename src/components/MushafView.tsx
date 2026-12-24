@@ -29,13 +29,20 @@ import {
   downloadAndCacheFullQuran,
   fetchAyahPageNumber,
   fetchMushafPage,
-  fetchPageAudioMap,
   fetchSurahList,
   getCachedPageCount,
   isFullQuranCached,
   prefetchAdjacentPages,
   searchQuranByWord,
 } from '../services/quranApi';
+import {
+  buildReciterAyahUrls,
+  getReciter,
+  playFirstWorkingUrl,
+  useListenReciter,
+  type ReciterId,
+} from '../services/reciters';
+import { ReciterSelect } from './ReciterSelect';
 import {
   formatAyahCountArabic,
   formatUthmaniForHafs,
@@ -221,14 +228,16 @@ export const MushafView: React.FC<MushafViewProps> = ({
     pageTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [focusRequest]);
 
-  // Audio playback state (Sheikh Mishary Alafasy)
+  // Audio playback state (the reciter is chosen by the user and remembered)
+  const [reciterId, setReciterId] = useListenReciter();
+  const reciterIdRef = useRef<ReciterId>(reciterId);
+  const audioRunRef = useRef<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [audioLoading, setAudioLoading] = useState<boolean>(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [playingAyahIndex, setPlayingAyahIndex] = useState<number | null>(null);
   const [autoAdvancePage, setAutoAdvancePage] = useState<boolean>(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioMapRef = useRef<Record<number, string>>({});
   const shouldAutoPlayPageRef = useRef<boolean>(false);
 
   // Mobile Drawer & Shared Index/Search state
@@ -255,6 +264,7 @@ export const MushafView: React.FC<MushafViewProps> = ({
   const articleRef = useRef<HTMLElement | null>(null);
 
   const stopAudio = useCallback(() => {
+    audioRunRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -268,6 +278,7 @@ export const MushafView: React.FC<MushafViewProps> = ({
   // Cleanup audio and toast timer on unmount
   useEffect(() => {
     return () => {
+      audioRunRef.current += 1;
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -537,25 +548,26 @@ export const MushafView: React.FC<MushafViewProps> = ({
       setAudioError(null);
       setAudioLoading(true);
 
+      const run = ++audioRunRef.current;
+
       try {
-        let map = audioMapRef.current;
         const ayah = data.ayahs[index];
-        if (!map[ayah.number]) {
-          map = await fetchPageAudioMap(data.number);
-          audioMapRef.current = map;
-        }
-
-        const audioUrl = map[ayah.number];
-        if (!audioUrl) {
-          throw new Error('لم يتوفر ملف التلاوة لهذه الآية.');
-        }
-
         if (!audioRef.current) {
           audioRef.current = new Audio();
         }
         const player = audioRef.current;
+        player.onended = null;
+        player.onerror = null;
         player.pause();
-        player.src = audioUrl;
+        setPlayingAyahIndex(index);
+        setHighlightedAyah(ayah.number);
+
+        await playFirstWorkingUrl(
+          player,
+          buildReciterAyahUrls(reciterIdRef.current, ayah.number)
+        );
+        if (run !== audioRunRef.current) return;
+
         player.onended = () => {
           if (index + 1 < data.ayahs.length) {
             void playAyahAtIndex(index + 1, data);
@@ -578,9 +590,6 @@ export const MushafView: React.FC<MushafViewProps> = ({
           );
         };
 
-        setPlayingAyahIndex(index);
-        setHighlightedAyah(ayah.number);
-        await player.play();
         setIsPlaying(true);
         setAudioLoading(false);
 
@@ -590,15 +599,18 @@ export const MushafView: React.FC<MushafViewProps> = ({
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       } catch (err) {
+        if (run !== audioRunRef.current) return;
         setAudioLoading(false);
         setIsPlaying(false);
+        // The user paused while the ayah was still loading: not an error
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         if (typeof navigator !== 'undefined' && !navigator.onLine) {
           setAudioError('الاستماع للتلاوة يحتاج اتصالًا بالإنترنت');
         } else {
           setAudioError(
-            err instanceof Error
-              ? err.message
-              : 'تعذّر تشغيل التلاوة، يرجى المحاولة مرة أخرى.'
+            err instanceof DOMException && err.name === 'NotAllowedError'
+              ? 'تعذّر تشغيل التلاوة تلقائيًا، اضغط «استماع» مرة أخرى.'
+              : 'تعذّر تشغيل تلاوة هذا القارئ، حاول مرة أخرى أو اختر قارئًا آخر.'
           );
         }
       }
@@ -639,11 +651,23 @@ export const MushafView: React.FC<MushafViewProps> = ({
     void playAyahAtIndex(playingAyahIndex ?? 0, pageData);
   }, [isPlaying, playingAyahIndex, pageData, playAyahAtIndex]);
 
+  // Switch reciter: carry on from the same ayah in the new voice
+  const handleChangeReciter = (id: ReciterId) => {
+    const wasActive = isPlaying || audioLoading;
+    reciterIdRef.current = id;
+    setReciterId(id);
+    setAudioError(null);
+    if (wasActive) {
+      void playAyahAtIndex(playingAyahIndex ?? 0, pageData);
+    } else if (audioRef.current) {
+      audioRef.current.removeAttribute('src');
+    }
+  };
+
   const goToPage = useCallback(
     (nextPage: number, highlightAyahId: number | null = null) => {
       const clamped = Math.min(604, Math.max(1, Math.floor(nextPage)));
       stopAudio();
-      audioMapRef.current = {};
       setToolbarVisible(false);
       setHighlightedAyah(highlightAyahId);
       setPageNumber(clamped);
@@ -1497,7 +1521,7 @@ export const MushafView: React.FC<MushafViewProps> = ({
             </button>
           </div>
 
-          {/* Sheikh Mishary Alafasy Recitation Player Bar */}
+          {/* Recitation Player Bar */}
           <div className="rounded-2xl border border-[#B08D57]/30 bg-[#F4EDE0]/95 dark:bg-[#13201B] p-3.5 sm:p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1506,7 +1530,7 @@ export const MushafView: React.FC<MushafViewProps> = ({
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm sm:text-base font-bold text-[#143A2E] dark:text-[#EFEAE0] truncate">
-                    تلاوة الشيخ مشاري العفاسي
+                    تلاوة الشيخ {getReciter(reciterId).nameAr}
                   </div>
                   <div className="text-xs text-[#64726A] dark:text-[#9AA8A0] truncate">
                     {audioLoading
@@ -1571,6 +1595,12 @@ export const MushafView: React.FC<MushafViewProps> = ({
                 </button>
               </div>
             </div>
+
+            <ReciterSelect
+              id="mushaf-reciter-select"
+              value={reciterId}
+              onChange={handleChangeReciter}
+            />
 
             <div className="flex items-center justify-between pt-1 border-t border-[#B08D57]/15 text-xs text-[#64726A] dark:text-[#9AA8A0]">
               <label className="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
