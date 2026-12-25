@@ -3,6 +3,8 @@ import { Moon, Sun, Sunset } from 'lucide-react';
 interface Props {
   adhkarOn: boolean;
   witrOn: boolean;
+  fadeOn: boolean;
+  onToggleFade: (v: boolean) => void;
   onToggleAdhkar: (v: boolean) => void;
   onToggleWitr: (v: boolean) => void;
   onOpenAdhkar: (k: 'morning' | 'evening') => void;
@@ -22,7 +24,7 @@ function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
   );
 }
 
-export default function ExtrasCard({ adhkarOn, witrOn, onToggleAdhkar, onToggleWitr, onOpenAdhkar }: Props) {
+export default function ExtrasCard({ adhkarOn, witrOn, fadeOn, onToggleFade, onToggleAdhkar, onToggleWitr, onOpenAdhkar }: Props) {
   return (
     <section className="mx-4 mb-6 rounded-3xl border border-[#B08D57]/30 bg-[#FDFBF5] dark:bg-[#13201B] p-4 sm:p-5 space-y-3" dir="rtl">
       <h3 className="text-lg font-bold text-[#143A2E] dark:text-[#F4E3BC]">الأذكار وقيام الليل</h3>
@@ -35,6 +37,7 @@ export default function ExtrasCard({ adhkarOn, witrOn, onToggleAdhkar, onToggleW
         </button>
       </div>
       <Toggle on={adhkarOn} onChange={onToggleAdhkar} label="تذكير بالأذكار" hint="أذكار الصباح بعد الفجر بنصف ساعة، والمساء بعد العصر بنصف ساعة" />
+      <Toggle on={fadeOn} onChange={onToggleFade} label="الأذان يخفّ تدريجياً" hint="بصوت كامل في التكبير والشهادتين، ثم ينخفض شيئاً فشيئاً حتى آخره" />
       <Toggle on={witrOn} onChange={onToggleWitr} label="تنبيه صلاة الوتر" hint="عند دخول الثلث الأخير من الليل" />
       <p className="flex items-center gap-1.5 text-xs text-[#7A6238] dark:text-[#C9A96E]"><Moon className="h-4 w-4" />الثلث الأخير يُحسب بين المغرب والفجر لمدينتك.</p>
     </section>

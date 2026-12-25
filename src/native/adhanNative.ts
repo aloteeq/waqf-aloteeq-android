@@ -15,12 +15,14 @@ export interface NativeAlarm {
   title: string;
   body: string;
   sound: string;
+  fade?: boolean;
+  fadeAt?: number;
 }
 
 interface AdhanNativePlugin {
   setSchedule(options: { enabled: boolean; alarms: NativeAlarm[] }): Promise<{ scheduled: number; exactAllowed: boolean }>;
   stopAdhan(): Promise<void>;
-  testAdhan(options: { sound: string; title: string }): Promise<void>;
+  testAdhan(options: { sound: string; title: string; fade?: boolean }): Promise<void>;
   status(): Promise<{
     notificationsAllowed: boolean;
     exactAllowed: boolean;
@@ -56,6 +58,10 @@ const DAYS_AHEAD = 30;
 
 export const WITR_KEY = 'waqf_witr_reminder_v1';
 export const ADHKAR_KEY = 'waqf_adhkar_reminder_v1';
+export const FADE_KEY = 'waqf_adhan_fade_v1';
+/** Second at which each adhan finishes «أشهد أن لا إله إلا الله» twice — the fade starts here. */
+export const ADHAN_FADE_AT: Record<string, number> = { adhan_ali_mulla: 71.1, adhan_maliki: 83.8, adhan_daghriri: 52.9, adhan_fajr: 62.0 };
+export function fadeAtFor(path: string): number { const k = (path.split('/').pop() || '').replace(/\.mp3$/, ''); return ADHAN_FADE_AT[k] || 0; }
 export function getExtra(key: string, def: boolean): boolean {
   try { const v = localStorage.getItem(key); return v === null ? def : v === '1'; } catch { return def; }
 }
@@ -106,6 +112,8 @@ export function buildNativeAlarms(city: CityLocation, settings: PrayerSettings):
           title: `حان الآن موعد صلاة ${nameAr}`,
           body: `${info.muezzinNameAr} · ${city.nameAr}`,
           sound: `public/${fileOf(info.audioPath)}`,
+          fade: getExtra(FADE_KEY, true),
+          fadeAt: fadeAtFor(info.audioPath),
         });
       }
     }

@@ -51,6 +51,8 @@ public class AdhanNativePlugin extends Plugin {
                 c.put("body", o.optString("body", ""));
                 c.put("sound", o.optString("sound", ""));
                 c.put("open", o.optString("open", ""));
+                c.put("fade", o.optBoolean("fade", true));
+                c.put("fadeAt", o.optDouble("fadeAt", 0));
                 clean.put(c);
             }
         } catch (Exception e) {
@@ -94,6 +96,8 @@ public class AdhanNativePlugin extends Plugin {
         Intent svc = new Intent(getContext(), AdhanService.class);
         svc.setAction(AdhanService.ACTION_PLAY);
         svc.putExtra("sound", call.getString("sound", "public/adhan_ali_mulla.mp3"));
+        svc.putExtra("fade", call.getBoolean("fade", true));
+        svc.putExtra("fadeAt", call.getDouble("fadeAt", 71.1));
         svc.putExtra("title", call.getString("title", "تجربة الأذان"));
         svc.putExtra("body", "اضغط «إيقاف الأذان» لإيقافه");
         ContextCompat.startForegroundService(getContext(), svc);

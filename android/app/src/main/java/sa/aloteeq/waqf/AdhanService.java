@@ -9,6 +9,8 @@ import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.IBinder;
 import android.os.PowerManager;
 import androidx.core.app.NotificationCompat;
@@ -24,6 +26,32 @@ public class AdhanService extends Service {
     static final String ACTION_STOP = "sa.aloteeq.waqf.STOP";
     private static final int NOTIF_ID = 4242;
     private MediaPlayer player;
+    private boolean fade = true;
+    private float fadeAtMs = 0f;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Full volume through the takbeer and the two shahadas, then fades gently to a soft level by the end. */
+    private final Runnable ramp = new Runnable() {
+        @Override public void run() {
+            MediaPlayer p = player;
+            if (p == null) return;
+            try {
+                int dur = p.getDuration();
+                if (dur > 0) {
+                    float pos = p.getCurrentPosition();
+                    float start = fadeAtMs > 0 && fadeAtMs < dur ? fadeAtMs : dur * FULL_PART;
+                    float v = 1f;
+                    if (pos > start) {
+                        float k = Math.min(1f, (pos - start) / (dur - start));
+                        v = 1f - (1f - MIN_VOL) * (float) Math.pow(k, 0.6);
+                    }
+                    p.setVolume(v, v);
+                }
+            } catch (Exception ignored) {}
+            handler.postDelayed(this, 250);
+        }
+    };
+    private static final float FULL_PART = 0.30f;
+    private static final float MIN_VOL = 0.12f;
 
     @Override
     public IBinder onBind(Intent intent) { return null; }
@@ -41,6 +69,8 @@ public class AdhanService extends Service {
         if (title == null) title = "حان وقت الصلاة";
         if (body == null) body = "";
         if (sound == null) sound = "public/adhan_ali_mulla.mp3";
+        fade = intent == null || intent.getBooleanExtra("fade", true);
+        fadeAtMs = intent != null ? (float) (intent.getDoubleExtra("fadeAt", 0) * 1000) : 0f;
 
         Channels.ensure(this);
         Notification n = buildNotification(title, body);
@@ -99,13 +129,17 @@ public class AdhanService extends Service {
             player.setOnCompletionListener(mp -> stopAll());
             player.setOnErrorListener((mp, what, extra) -> { stopAll(); return true; });
             player.prepare();
+            player.setVolume(1f, 1f);
             player.start();
+            handler.removeCallbacks(ramp);
+            if (fade) handler.postDelayed(ramp, 250);
         } catch (Exception e) {
             stopAll();
         }
     }
 
     private void releasePlayer() {
+        handler.removeCallbacks(ramp);
         if (player != null) {
             try { player.stop(); } catch (Exception ignored) {}
             try { player.release(); } catch (Exception ignored) {}

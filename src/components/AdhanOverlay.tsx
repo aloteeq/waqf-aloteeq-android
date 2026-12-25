@@ -1,3 +1,4 @@
+import { fadeAtFor } from '../native/adhanNative';
 import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import type { ActiveAdhanAlert } from '../types';
@@ -45,6 +46,15 @@ export const AdhanOverlay: React.FC<AdhanOverlayProps> = ({ alert, onDismiss }) 
     };
 
     audio.addEventListener('error', handleError);
+    const fadeOn = (() => { try { const v = localStorage.getItem('waqf_adhan_fade_v1'); return v === null ? true : v === '1'; } catch { return true; } })();
+    // Full volume through the takbeer and the two shahadas, then a gentle fade to a soft level.
+    const handleTime = () => {
+      if (!fadeOn || !audio.duration || !isFinite(audio.duration)) return;
+      const at = fadeAtFor(src) || audio.duration * 0.3;
+      const k = Math.min(1, Math.max(0, (audio.currentTime - at) / (audio.duration - at)));
+      audio.volume = 1 - 0.88 * Math.pow(k, 0.6);
+    };
+    audio.addEventListener('timeupdate', handleTime);
 
     audio
       .play()
@@ -59,6 +69,8 @@ export const AdhanOverlay: React.FC<AdhanOverlayProps> = ({ alert, onDismiss }) 
 
     return () => {
       audio.removeEventListener('error', handleError);
+      audio.removeEventListener('timeupdate', handleTime);
+      audio.volume = 1;
       audio.pause();
       audio.currentTime = 0;
       audioRef.current = null;

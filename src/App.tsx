@@ -45,7 +45,7 @@ import {
 import { MyMemorizePositionCard } from './components/hifz/MyMemorizePositionCard';
 import { OfflineBanner } from './components/OfflineBanner';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { isNativeApp, syncNativeAdhan, AdhanNative, getExtra, setExtra, WITR_KEY, ADHKAR_KEY } from './native/adhanNative';
+import { isNativeApp, syncNativeAdhan, AdhanNative, getExtra, setExtra, WITR_KEY, FADE_KEY, ADHKAR_KEY } from './native/adhanNative';
 import AdhkarView from './components/AdhkarView';
 import ExtrasCard from './components/ExtrasCard';
 import { NativeAdhanSetup } from './native/NativeAdhanSetup';
@@ -177,6 +177,7 @@ export default function App() {
   const [adhkarKind, setAdhkarKind] = useState<'morning' | 'evening' | null>(null);
   const [adhkarOn, setAdhkarOn] = useState<boolean>(() => getExtra(ADHKAR_KEY, true));
   const [witrOn, setWitrOn] = useState<boolean>(() => getExtra(WITR_KEY, false));
+  const [fadeOn, setFadeOn] = useState<boolean>(() => getExtra(FADE_KEY, true));
   const [adhanStandbyOpen, setAdhanStandbyOpen] = useState<boolean>(false);
 
   const [now, setNow] = useState<Date>(() => new Date());
@@ -364,7 +365,7 @@ export default function App() {
   // Android app: (re)schedule native adhan alarms for the next 30 days
   useEffect(() => {
     void syncNativeAdhan(city, prayerSettings, autoAdhanEnabled);
-  }, [city, prayerSettings, autoAdhanEnabled, adhkarOn, witrOn]);
+  }, [city, prayerSettings, autoAdhanEnabled, adhkarOn, witrOn, fadeOn]);
 
   // open adhkar screen when the app is opened from a reminder notification
   useEffect(() => {
@@ -748,6 +749,8 @@ export default function App() {
           <ExtrasCard
             adhkarOn={adhkarOn}
             witrOn={witrOn}
+            fadeOn={fadeOn}
+            onToggleFade={(v) => { setExtra(FADE_KEY, v); setFadeOn(v); }}
             onToggleAdhkar={(v) => { setExtra(ADHKAR_KEY, v); setAdhkarOn(v); }}
             onToggleWitr={(v) => { setExtra(WITR_KEY, v); setWitrOn(v); }}
             onOpenAdhkar={(k) => setAdhkarKind(k)}

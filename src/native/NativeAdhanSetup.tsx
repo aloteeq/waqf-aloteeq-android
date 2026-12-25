@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AdhanNative, isNativeApp } from './adhanNative';
+import { AdhanNative, isNativeApp, getExtra, FADE_KEY } from './adhanNative';
 
 const SEEN_KEY = 'waqf_native_setup_done_v1';
 
@@ -137,7 +137,7 @@ export function NativeAdhanSetup({ forceOpen, onClose }: { forceOpen?: boolean; 
         <div className="mt-4 flex gap-2">
           <button
             onClick={() =>
-              void AdhanNative.testAdhan({ sound: 'public/adhan_ali_mulla.mp3', title: 'تجربة الأذان' })
+              void AdhanNative.testAdhan({ sound: 'public/adhan_ali_mulla.mp3', title: 'تجربة الأذان', fade: getExtra(FADE_KEY, true) })
             }
             className="flex-1 rounded-2xl border border-emerald-800 px-4 py-3 font-bold text-emerald-900 dark:text-emerald-200"
           >

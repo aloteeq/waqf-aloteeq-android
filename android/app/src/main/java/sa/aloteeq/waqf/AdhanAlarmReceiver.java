@@ -27,6 +27,8 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                         Intent svc = new Intent(ctx, AdhanService.class);
                         svc.setAction(AdhanService.ACTION_PLAY);
                         svc.putExtra("sound", a.optString("sound", "public/adhan_ali_mulla.mp3"));
+                        svc.putExtra("fade", a.optBoolean("fade", true));
+                        svc.putExtra("fadeAt", a.optDouble("fadeAt", 0));
                         svc.putExtra("title", title);
                         svc.putExtra("body", body);
                         ContextCompat.startForegroundService(ctx, svc);
